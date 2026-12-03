@@ -31,6 +31,7 @@ let DB = loadSavedCatalog(),
   run = loadRun(S.state),
   filter = 'all',
   term = '',
+  numberQuery = '',
   catalogPage = 0;
 const esc = (v) =>
   String(v ?? '').replace(
@@ -46,10 +47,9 @@ const all = () =>
   DB ? [...DB.general, ...(DB.states?.[S.state]?.questions || [])] : [];
 const text = (q) => esc(q.de || '');
 const tr = (q) => esc(q.uk || '');
+const questionNumber = (q) => Number(id(q).split('-').pop());
 const label = (q) =>
-  isState(q)
-    ? '#' + String(q.id).split('-').pop() + ' · ' + stateNames[S.state]
-    : '#' + q.id;
+  '#' + questionNumber(q) + (isState(q) ? ' · ' + stateNames[S.state] : '');
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 const answersToday = () => S.sessions[dayKey()]?.length || 0;
 const subset = (key) => all().filter((q) => belongs(q, key));
@@ -466,21 +466,24 @@ function next() {
   bind();
 }
 function catalog() {
-  let arr = all();
-  if (filter === 'general') arr = arr.filter((q) => !isState(q));
-  if (filter === 'state') arr = arr.filter(isState);
-  if (filter === 'learned') arr = arr.filter((q) => S.mastered[id(q)]);
-  if (filter === 'errors') arr = arr.filter((q) => S.mistakes[id(q)]);
-  if (term)
-    arr = arr.filter((q) =>
-      (q.de + ' ' + q.uk + ' ' + q.options.map((o) => o.de).join(' '))
-        .toLowerCase()
-        .includes(term.toLowerCase()),
-    );
-  let pages = Math.ceil(arr.length / 30),
-    shown = arr.slice(catalogPage * 30, (catalogPage + 1) * 30);
-  document.getElementById('catalog').innerHTML =
-    `<div class="eyebrow">Весь каталог</div><h1>Питання і відповіді</h1><p class="sub">Усі 300 загальних + 10 питань для ${esc(stateNames[S.state])}. ${btn('▶ Пройти всі по порядку', 'all', 'secondary')} Натисни на рядок, щоб побачити 4 варіанти та пояснення.</p><input id="search" class="search" placeholder="🔍 Пошук німецькою або українською" value="${esc(term)}"><div class="filters">${[
+  const section = document.getElementById('catalog');
+  section.innerHTML = `
+    <div class="eyebrow">Весь каталог</div>
+    <h1>Питання і відповіді</h1>
+    <p class="sub">Усі 300 загальних + 10 питань для ${esc(stateNames[S.state])}.
+      ${btn('▶ Пройти всі по порядку', 'all', 'secondary')}
+      Натисни на рядок, щоб побачити 4 варіанти та пояснення.
+    </p>
+    <div class="catalog-search">
+      <label for="question-number">Номер питання</label>
+      <input id="question-number" class="search" type="text" inputmode="numeric"
+        enterkeyhint="search" autocomplete="off" placeholder="Наприклад, 42 або 301"
+        value="${esc(numberQuery)}">
+      <label for="search">Текст питання</label>
+      <input id="search" class="search" type="search" placeholder="Пошук німецькою або українською"
+        value="${esc(term)}">
+    </div>
+    <div class="filters">${[
       ['all', 'Усі'],
       ['general', 'Загальні'],
       ['state', 'Моя земля'],
@@ -488,28 +491,119 @@ function catalog() {
       ['errors', 'Помилки'],
     ]
       .map(
-        (x) =>
-          `<button class="filter ${filter === x[0] ? 'active' : ''}" data-filter="${x[0]}">${x[1]}</button>`,
+        ([value, title]) =>
+          `<button class="filter ${filter === value ? 'active' : ''}" data-filter="${value}"
+        aria-pressed="${filter === value}">${title}</button>`,
       )
-      .join(
-        '',
-      )}</div><p class="muted">Знайдено: ${arr.length}. Сторінка ${Math.min(catalogPage + 1, pages || 1)} із ${pages || 1}.</p><div class="tablewrap"><table><thead><tr><th>№</th><th>Питання</th><th>Правильна відповідь</th><th>Стан</th></tr></thead><tbody>${shown.map((q) => `<tr data-qid="${esc(id(q))}" style="cursor:pointer"><td>${label(q)}</td><td>${text(q)}${S.translation && q.uk ? `<div class="tiny">${tr(q)}</div>` : ''}</td><td>${esc(q.options[q.correct].de)}</td><td>${S.mastered[id(q)] ? '✓' : S.mistakes[id(q)] ? '↻' : '—'}</td></tr>`).join('')}</tbody></table></div><div class="row">${btn('← Назад', 'prevpage', 'secondary')}<span class="muted">${catalogPage + 1}/${pages || 1}</span>${btn('Далі →', 'nextpage', 'secondary')}</div><div id="detail"></div>`;
-  document.getElementById('search').oninput = (e) => {
-    term = e.target.value;
+      .join('')}</div>
+    <p id="catalog-count" class="muted" role="status"></p>
+    <div id="catalog-results"></div>`;
+
+  const results = section.querySelector('#catalog-results');
+  const count = section.querySelector('#catalog-count');
+  const updateResults = () => {
     catalogPage = 0;
-    catalog();
+    renderCatalogResults(results, count);
   };
-  document.querySelectorAll('[data-filter]').forEach(
-    (e) =>
-      (e.onclick = () => {
-        filter = e.dataset.filter;
-        catalogPage = 0;
-        catalog();
-      }),
+
+  section.querySelector('#question-number').oninput = (event) => {
+    numberQuery = event.target.value;
+    updateResults();
+  };
+  section.querySelector('#search').oninput = (event) => {
+    term = event.target.value;
+    updateResults();
+  };
+
+  const filters = section.querySelectorAll('[data-filter]');
+  filters.forEach((button) => {
+    button.onclick = () => {
+      filter = button.dataset.filter;
+      filters.forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle('active', selected);
+        item.setAttribute('aria-pressed', selected);
+      });
+      updateResults();
+    };
+  });
+  renderCatalogResults(results, count);
+}
+
+function renderCatalogResults(results, count) {
+  let questions = all();
+  if (filter === 'general') questions = questions.filter((q) => !isState(q));
+  if (filter === 'state') questions = questions.filter(isState);
+  if (filter === 'learned')
+    questions = questions.filter((q) => S.mastered[id(q)]);
+  if (filter === 'errors')
+    questions = questions.filter((q) => S.mistakes[id(q)]);
+
+  const number = numberQuery.trim().replace(/^#/, '');
+  if (numberQuery.trim()) {
+    questions = /^\d+$/.test(number)
+      ? questions.filter((q) => questionNumber(q) === Number(number))
+      : [];
+  }
+  if (term) {
+    const query = term.toLowerCase();
+    questions = questions.filter((q) =>
+      (q.de + ' ' + q.uk + ' ' + q.options.map((option) => option.de).join(' '))
+        .toLowerCase()
+        .includes(query),
+    );
+  }
+
+  const pageSize = 30;
+  const pages = Math.max(1, Math.ceil(questions.length / pageSize));
+  catalogPage = Math.min(catalogPage, pages - 1);
+  const shown = questions.slice(
+    catalogPage * pageSize,
+    (catalogPage + 1) * pageSize,
   );
-  document
-    .querySelectorAll('[data-qid]')
-    .forEach((e) => (e.onclick = () => detail(e.dataset.qid)));
+  count.textContent = questions.length
+    ? `Знайдено: ${questions.length}. Сторінка ${catalogPage + 1} із ${pages}.`
+    : 'Питань не знайдено.';
+
+  results.innerHTML = shown.length
+    ? `
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>№</th><th>Питання</th><th>Правильна відповідь</th><th>Стан</th></tr></thead>
+        <tbody>${shown
+          .map(
+            (q) => `
+          <tr data-qid="${esc(id(q))}" style="cursor:pointer">
+            <td>${label(q)}</td>
+            <td>${text(q)}${S.translation && q.uk ? `<div class="tiny">${tr(q)}</div>` : ''}</td>
+            <td>${esc(q.options[q.correct].de)}</td>
+            <td>${S.mastered[id(q)] ? '✓' : S.mistakes[id(q)] ? '↻' : '—'}</td>
+          </tr>`,
+          )
+          .join('')}</tbody>
+      </table>
+    </div>
+    ${
+      pages > 1
+        ? `<div class="row">
+      <button class="btn secondary" data-page-step="-1" ${catalogPage === 0 ? 'disabled' : ''}>← Назад</button>
+      <span class="muted">${catalogPage + 1}/${pages}</span>
+      <button class="btn secondary" data-page-step="1" ${catalogPage === pages - 1 ? 'disabled' : ''}>Далі →</button>
+    </div>`
+        : ''
+    }
+    <div id="detail"></div>`
+    : '';
+
+  results.querySelectorAll('[data-qid]').forEach((row) => {
+    row.onclick = () => detail(row.dataset.qid);
+  });
+  results.querySelectorAll('[data-page-step]').forEach((button) => {
+    button.onclick = () => {
+      catalogPage += Number(button.dataset.pageStep);
+      renderCatalogResults(results, count);
+    };
+  });
 }
 function detail(n) {
   let q = all().find((x) => id(x) === n);
@@ -594,17 +688,6 @@ function actions(a) {
     run = null;
     saveRun();
     render();
-  } else if (a === 'nextpage') {
-    catalogPage = Math.min(
-      catalogPage + 1,
-      Math.max(0, Math.ceil(all().length / 30) - 1),
-    );
-    catalog();
-    bind();
-  } else if (a === 'prevpage') {
-    catalogPage = Math.max(0, catalogPage - 1);
-    catalog();
-    bind();
   } else if (a === 'reload') load(true);
   else if (a === 'clear') {
     if (confirm('Видалити весь прогрес і результати?')) {

@@ -308,6 +308,20 @@ select {
   padding: 11px;
   width: 100%;
 }
+.catalog-search {
+  display: grid;
+  gap: 6px;
+}
+.catalog-search label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.catalog-search label:not(:first-child) {
+  margin-top: 6px;
+}
+.catalog-search input {
+  font-size: 16px;
+}
 .tablewrap {
   overflow: auto;
   border: 1px solid var(--line);
