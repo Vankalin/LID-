@@ -257,10 +257,12 @@ h3 {
   border-color: var(--bad);
   background: #482a39;
 }
+.translation {
+  display: block;
+}
 .option .translation {
   color: var(--muted);
   font-size: 12px;
-  display: block;
   margin-top: 4px;
 }
 .quizbox {
@@ -307,6 +309,14 @@ select {
   color: var(--txt);
   padding: 11px;
   width: 100%;
+}
+.study-language {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.study-language select {
+  font-size: 16px;
 }
 .catalog-search {
   display: grid;
@@ -466,6 +476,7 @@ td:nth-child(3) {
   line-height: 1.28;
 }
 .question-uk {
+  display: block;
   margin: 5px 0 8px;
   font-size: clamp(13px, 3.5vw, 16px);
   line-height: 1.35;

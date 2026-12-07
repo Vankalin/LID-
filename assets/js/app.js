@@ -45,8 +45,60 @@ const date = () => new Date().toLocaleDateString('sv-SE');
 const dayKey = () => date() + '_' + S.state;
 const all = () =>
   DB ? [...DB.general, ...(DB.states?.[S.state]?.questions || [])] : [];
-const text = (q) => esc(q.de || '');
-const tr = (q) => esc(q.uk || '');
+const studyLanguages = {
+  both: 'Німецька + українська',
+  de: 'Тільки німецька',
+  uk: 'Тільки українська',
+};
+const studyLanguage = () =>
+  Object.hasOwn(studyLanguages, S.studyLanguage)
+    ? S.studyLanguage
+    : S.translation
+      ? 'both'
+      : 'de';
+
+function studyText(item, translationClass = 'translation') {
+  const language = studyLanguage();
+  const preferred = language === 'uk' ? 'uk' : 'de';
+  const primary = item[preferred]
+    ? preferred
+    : preferred === 'uk'
+      ? 'de'
+      : 'uk';
+  const first = `<span lang="${primary}">${esc(item[primary])}</span>`;
+  if (language !== 'both' || primary !== 'de' || !item.uk) return first;
+  return (
+    first + `<span lang="uk" class="${translationClass}">${esc(item.uk)}</span>`
+  );
+}
+
+function explanation(question) {
+  const answer = question.options[question.correct];
+  return studyText({
+    de: question.exp_de || answer.de,
+    uk: question.exp_uk || answer.uk,
+  });
+}
+
+function studyLanguagePicker() {
+  return `<label class="study-language">Мова навчання
+    <select data-study-language>${Object.entries(studyLanguages)
+      .map(
+        ([value, title]) =>
+          `<option value="${value}" ${value === studyLanguage() ? 'selected' : ''}>${title}</option>`,
+      )
+      .join('')}
+    </select>
+  </label>`;
+}
+
+function bindStudyLanguage(section) {
+  section.querySelector('[data-study-language]').onchange = (event) => {
+    S.studyLanguage = event.target.value;
+    S.translation = S.studyLanguage === 'both';
+    save();
+  };
+}
 const questionNumber = (q) => Number(id(q).split('-').pop());
 const label = (q) =>
   '#' + questionNumber(q) + (isState(q) ? ' · ' + stateNames[S.state] : '');
@@ -133,7 +185,14 @@ function modulesPage() {
     i = all(),
     completed = i.filter((q) => S.mastered[id(q)]).length;
   const el = document.getElementById('modules');
-  el.innerHTML = `<div class="eyebrow">Навчання за підручником</div><h1>Модулі та навчальний план</h1><p class="sub">Три модулі за змістом твоєї книжки. Тематичний розподіл питань — навчальний, орієнтовний, не офіційні підрозділи BAMF.</p>
+  el.innerHTML = `<div class="eyebrow">Навчання за підручником</div><h1>Модулі та навчальний план</h1>
+<div class="card">
+  <h3>Повторення питань</h3>
+  <p class="muted">Пройди весь каталог по порядку або вибери тему нижче.</p>
+  ${studyLanguagePicker()}
+  ${btn('Усі 310 по порядку', 'all', 'secondary full')}
+</div>
+<p class="sub">Три модулі за змістом твоєї книжки. Тематичний розподіл питань — навчальний, орієнтовний, не офіційні підрозділи BAMF.</p>
 <div class="card"><div class="row"><h3>📆 Твій темп</h3><b>${S.studyMinutes || 30} хв/день</b></div><input type="range" id="study-minutes" min="10" max="90" step="10" value="${S.studyMinutes || 30}" style="width:100%;accent-color:var(--accent)"><p class="muted">≈ ${p.per} питань на день · ${p.n} днів для 310 питань · орієнтовно до <b>${p.finish}</b></p><p class="tiny">Розрахунок за 2 хв/питання, старт ${esc(S.studyStart || date())}; це оцінка, а не таймер іспиту. Прогрес: ${completed}/310 засвоєно.</p><button class="filter" data-act="resetplan">Почати відлік від сьогодні</button></div>
 <div class="module-grid">${MODULES.map((m) => {
     let qs = subset(m.id),
@@ -152,8 +211,9 @@ function modulesPage() {
     S.studyMinutes = +e.target.value;
     S.studyStart ??= date();
     save();
-    modulesPage();
+    render();
   };
+  bindStudyLanguage(el);
   el.querySelectorAll('[data-scope]').forEach(
     (b) => (b.onclick = () => start('topic', b.dataset.scope)),
   );
@@ -372,7 +432,7 @@ function quiz() {
     el.innerHTML = `<div class="eyebrow">Квіз завершено</div><h1>${pass === null ? 'Чудова практика!' : pass ? 'Іспит складено 🎉' : 'Продовжуй тренування'}</h1><div class="results"><div class="result"><b>${good}/${total}</b><div class="muted">Правильно</div></div><div class="result"><b>${pct(good, total)}%</b><div class="muted">Точність</div></div></div><p class="sub">${run.mode === 'exam' ? 'Для проходження іспиту потрібно щонайменше 17 правильних із 33.' : ''} Результати збережено на пристрої.</p><div class="actions">${btn('На головну', 'home', 'secondary')}${btn('Ще один квіз', 'resetquiz')}</div><div class="card"><h3>Твої відповіді</h3>${run.answers
       .map((a, i) => {
         const q = all().find((q) => id(q) === a.id);
-        return `<p><span style="color:${a.ok ? 'var(--good)' : 'var(--bad)'}">${a.ok ? '✓' : '✗'}</span> ${i + 1}. ${q ? esc(q.de) : a.id}</p>`;
+        return `<p><span style="color:${a.ok ? 'var(--good)' : 'var(--bad)'}">${a.ok ? '✓' : '✗'}</span> ${i + 1}. ${q ? studyText(q) : esc(a.id)}</p>`;
       })
       .join('')}</div>`;
     return;
@@ -385,12 +445,23 @@ function quiz() {
   }
   let chosen = run.chosen,
     selected = chosen !== null;
-  el.innerHTML = `<div class="quiz-header"><div class="row"><span class="pill">${run.mode === 'exam' ? 'Пробний іспит' : run.mode === 'daily' ? 'Щоденний квіз' : run.mode === 'new' ? 'Нові питання' : run.mode === 'all' ? 'Усі питання по порядку' : run.mode === 'custom' ? 'Мій квіз' : 'Повторення помилок'}</span><span class="muted">${run.i + 1} / ${run.ids.length}</span></div><div class="bar"><div class="fill" style="width:${pct(run.i, run.ids.length)}%"></div></div></div><div class="quizbox quiz-card"><div class="row question-meta"><div class="eyebrow">${label(q)} · ${topic(q)}</div><button class="info-toggle ${selected ? '' : 'locked'}" type="button" aria-label="Пояснення після відповіді" ${selected ? '' : 'disabled'} title="${selected ? 'Показати пояснення' : 'Доступно після відповіді'}">ⓘ</button></div><div class="question">${text(q)}</div>${S.translation && q.uk ? `<p class="sub question-uk">🇺🇦 ${tr(q)}</p>` : ''}${questionImage(q, esc)}<div class="options">${q.options.map((op, i) => `<button ${selected ? 'disabled' : ''} class="option ${selected ? (i === q.correct ? 'good' : i === chosen ? 'bad' : '') : ''}" data-option="${i}"><span class="letter">${'ABCD'[i]}</span><span>${esc(op.de)}${S.translation && op.uk ? `<span class="translation">${esc(op.uk)}</span>` : ''}</span></button>`).join('')}</div></div><div class="quiz-next"><button class="btn full next-btn" data-act="next" ${selected ? '' : 'disabled'}>${run.i === run.ids.length - 1 ? 'Показати результат →' : 'Наступне питання →'}</button></div>`;
+  const modeNames = {
+    exam: 'Пробний іспит',
+    daily: 'Щоденний квіз',
+    new: 'Нові питання',
+    all: 'Усі питання по порядку',
+    custom: 'Мій квіз',
+    mistakes: 'Повторення помилок',
+  };
+  const modeName =
+    run.mode === 'topic'
+      ? metaTopic(run.scope)?.[2] || 'Тематичний квіз'
+      : modeNames[run.mode];
+  el.innerHTML = `<div class="quiz-header"><div class="row"><span class="pill">${esc(modeName)}</span><span class="muted">${run.i + 1} / ${run.ids.length}</span></div><div class="bar"><div class="fill" style="width:${pct(run.i, run.ids.length)}%"></div></div></div><div class="quizbox quiz-card"><div class="row question-meta"><div class="eyebrow">${label(q)} · ${topic(q)}</div><button class="info-toggle ${selected ? '' : 'locked'}" type="button" aria-label="Пояснення після відповіді" ${selected ? '' : 'disabled'} title="${selected ? 'Показати пояснення' : 'Доступно після відповіді'}">ⓘ</button></div><div class="question">${studyText(q, 'sub question-uk')}</div>${questionImage(q, esc)}<div class="options">${q.options.map((op, i) => `<button ${selected ? 'disabled' : ''} class="option ${selected ? (i === q.correct ? 'good' : i === chosen ? 'bad' : '') : ''}" data-option="${i}"><span class="letter">${'ABCD'[i]}</span><span>${studyText(op)}</span></button>`).join('')}</div></div><div class="quiz-next"><button class="btn full next-btn" data-act="next" ${selected ? '' : 'disabled'}>${run.i === run.ids.length - 1 ? 'Показати результат →' : 'Наступне питання →'}</button></div>`;
   el.querySelector('.info-toggle').onclick = () => {
     if (!selected) return;
-    let message = esc(q.exp_uk || q.exp_de || q.options[q.correct].de);
     document.getElementById('info-text').innerHTML =
-      `<p><b style="color:${chosen === q.correct ? 'var(--good)' : 'var(--bad)'}">${chosen === q.correct ? '✓ Правильно!' : '✗ Правильна відповідь: ' + 'ABCD'[q.correct]}</b></p><p>${message}</p>`;
+      `<p><b style="color:${chosen === q.correct ? 'var(--good)' : 'var(--bad)'}">${chosen === q.correct ? '✓ Правильно!' : '✗ Правильна відповідь: ' + 'ABCD'[q.correct]}</b></p><p>${explanation(q)}</p>`;
     document.getElementById('info-modal').classList.remove('hide');
   };
   el.querySelectorAll('[data-option]').forEach(
@@ -575,8 +646,8 @@ function renderCatalogResults(results, count) {
             (q) => `
           <tr data-qid="${esc(id(q))}" style="cursor:pointer">
             <td>${label(q)}</td>
-            <td>${text(q)}${S.translation && q.uk ? `<div class="tiny">${tr(q)}</div>` : ''}</td>
-            <td>${esc(q.options[q.correct].de)}</td>
+            <td>${studyText(q, 'tiny translation')}</td>
+            <td>${studyText(q.options[q.correct])}</td>
             <td>${S.mastered[id(q)] ? '✓' : S.mistakes[id(q)] ? '↻' : '—'}</td>
           </tr>`,
           )
@@ -609,7 +680,7 @@ function detail(n) {
   let q = all().find((x) => id(x) === n);
   if (!q) return;
   document.getElementById('detail').innerHTML =
-    `<div class="card"><div class="row"><h3>${label(q)}</h3><button class="filter" id="closeDetail">✕</button></div><h3>${text(q)}</h3>${S.translation ? `<p class="sub">${tr(q)}</p>` : ''}${questionImage(q, esc)}${q.options.map((o, i) => `<p style="color:${i === q.correct ? 'var(--good)' : 'inherit'}"><b>${'ABCD'[i]}.</b> ${esc(o.de)} ${i === q.correct ? '✓' : ''}</p>`).join('')}<div class="explain">${esc(q.exp_uk || q.exp_de || '')}</div></div>`;
+    `<div class="card"><div class="row"><h3>${label(q)}</h3><button class="filter" id="closeDetail">✕</button></div><h3>${studyText(q, 'sub translation')}</h3>${questionImage(q, esc)}${q.options.map((o, i) => `<p style="color:${i === q.correct ? 'var(--good)' : 'inherit'}"><b>${'ABCD'[i]}.</b> ${i === q.correct ? '✓ ' : ''}${studyText(o)}</p>`).join('')}<div class="explain">${explanation(q)}</div></div>`;
   document.getElementById('closeDetail').onclick = () =>
     (document.getElementById('detail').innerHTML = '');
   document
@@ -627,7 +698,7 @@ function settings() {
       )
       .join(
         '',
-      )}</select></div><div class="card"><h3>Мова навчання</h3><label class="switch"><input type="checkbox" id="translation" ${S.translation ? 'checked' : ''}> Показувати український переклад</label><p class="muted">Німецькі запитання та відповіді показуються завжди.</p></div><div class="card"><h3>Каталог</h3><p class="muted">${DB ? 'База завантажена: ' + DB.general.length + ' загальних і ' + Object.keys(DB.states).length + ' федеральних земель.' : 'База ще не завантажена. Потрібен інтернет.'}</p><p class="tiny">Повний каталог кешується в localStorage після першого завантаження. Повторне відкриття не потребує завантажувати каталог заново, поки браузер зберігає дані.</p>${btn('⟳ Оновити каталог', 'reload', 'full secondary')}<p class="tiny">Використано дані <a href="https://github.com/abdullahbutt/leben-in-deutschland-test" target="_blank" style="color:#aac2ff">відкритого навчального проєкту</a>, а не офіційний API BAMF.</p></div><div class="card"><h3>Резервна копія результатів</h3><p class="muted">Результати залишаються лише в цьому браузері. Якщо очистити його дані, прогрес може зникнути.</p><div class="actions">${btn('↓ Експорт прогресу', 'export', 'secondary')}${btn('↑ Імпорт прогресу', 'import', 'secondary')}</div><input type="file" accept="application/json" id="importFile" class="hide"><div style="margin-top:10px">${btn('Скинути прогрес', 'clear', 'outline')}</div></div><div class="card"><h3>Джерела</h3><p class="muted"><a style="color:#aac2ff" href="https://oet.bamf.de/ords/oetut/f?p=534:1:0" target="_blank">Офіційний онлайн-каталог BAMF</a><br><a style="color:#aac2ff" href="https://www.bamf.de/SharedDocs/Anlagen/DE/Integration/Einbuergerung/gesamtfragenkatalog-lebenindeutschland.pdf?__blob=publicationFile" target="_blank">Офіційний PDF</a></p><p class="tiny">Це незалежний тренажер, не офіційна програма BAMF.</p></div></div>`;
+      )}</select></div><div class="card">${studyLanguagePicker()}<p class="muted">Ця мова застосовується до питань, варіантів відповідей і пояснень у квізах та каталозі.</p></div><div class="card"><h3>Каталог</h3><p class="muted">${DB ? 'База завантажена: ' + DB.general.length + ' загальних і ' + Object.keys(DB.states).length + ' федеральних земель.' : 'База ще не завантажена. Потрібен інтернет.'}</p><p class="tiny">Повний каталог кешується в localStorage після першого завантаження. Повторне відкриття не потребує завантажувати каталог заново, поки браузер зберігає дані.</p>${btn('⟳ Оновити каталог', 'reload', 'full secondary')}<p class="tiny">Використано дані <a href="https://github.com/abdullahbutt/leben-in-deutschland-test" target="_blank" style="color:#aac2ff">відкритого навчального проєкту</a>, а не офіційний API BAMF.</p></div><div class="card"><h3>Резервна копія результатів</h3><p class="muted">Результати залишаються лише в цьому браузері. Якщо очистити його дані, прогрес може зникнути.</p><div class="actions">${btn('↓ Експорт прогресу', 'export', 'secondary')}${btn('↑ Імпорт прогресу', 'import', 'secondary')}</div><input type="file" accept="application/json" id="importFile" class="hide"><div style="margin-top:10px">${btn('Скинути прогрес', 'clear', 'outline')}</div></div><div class="card"><h3>Джерела</h3><p class="muted"><a style="color:#aac2ff" href="https://oet.bamf.de/ords/oetut/f?p=534:1:0" target="_blank">Офіційний онлайн-каталог BAMF</a><br><a style="color:#aac2ff" href="https://www.bamf.de/SharedDocs/Anlagen/DE/Integration/Einbuergerung/gesamtfragenkatalog-lebenindeutschland.pdf?__blob=publicationFile" target="_blank">Офіційний PDF</a></p><p class="tiny">Це незалежний тренажер, не офіційна програма BAMF.</p></div></div>`;
   document.getElementById('state').onchange = (e) => {
     S.state = e.target.value;
     run = null;
@@ -635,17 +706,13 @@ function settings() {
     save();
     render();
   };
-  document.getElementById('translation').onchange = (e) => {
-    S.translation = e.target.checked;
-    save();
-    render();
-  };
+  bindStudyLanguage(document.getElementById('settings'));
   document.getElementById('importFile').onchange = async (e) => {
     try {
       let data = JSON.parse(await e.target.files[0].text());
       if (!data || typeof data !== 'object' || !Array.isArray(data.history))
         throw 0;
-      S = Object.assign(S, data);
+      S = Object.assign(S, { studyLanguage: undefined }, data);
       save();
       alert('Прогрес імпортовано');
       render();
@@ -694,6 +761,7 @@ function actions(a) {
       S = {
         state: S.state,
         translation: S.translation,
+        studyLanguage: S.studyLanguage,
         history: [],
         mastered: {},
         mistakes: {},
