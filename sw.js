@@ -13,6 +13,7 @@ const appFiles = new Set([
     'assets/js/catalog-data.js',
     'assets/js/pwa.js',
     'data/topics.js',
+    'data/history-dates.js',
     'data/quiz-data.json',
     'manifest.webmanifest',
     'assets/images/icon-192.png',

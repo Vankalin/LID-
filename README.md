@@ -4,6 +4,10 @@ LiD Trainer is a Ukrainian-language study app for the German Leben in Deutschlan
 
 [Open LiD Trainer](https://vankalin.github.io/LID-/)
 
+In **Модулі**, choose a topic or **Усі 310 по порядку** to review the full catalog. Use **Мова навчання** there or in **Налаштування** to display study questions, answers, and explanations in German, Ukrainian, or both. The preference is saved on this device and applies to quizzes and catalog entries.
+
+The **Історичні дати** reference in **Модулі** includes timelines for Germany and European integration, based on the supplied textbook pages 50–52. It follows the same language preference and is available offline.
+
 ## Project layout
 
 | Path | Purpose |
@@ -15,6 +19,7 @@ LiD Trainer is a Ukrainian-language study app for the German Leben in Deutschlan
 | `assets/js/catalog-data.js` | Catalog sources, validation, and illustration URLs |
 | `assets/js/pwa.js` | Service worker registration |
 | `assets/images/` | App icons ready to replace with custom artwork |
+| `data/history-dates.js` | Bilingual reference dates for Germany and the European Union |
 | `data/topics.js` | State names, study modules, and topic classification |
 | `data/quiz-data.json` | Unmodified question catalog snapshot for startup and offline learning |
 | `manifest.webmanifest`, `sw.js` | Install metadata and versioned offline cache |
