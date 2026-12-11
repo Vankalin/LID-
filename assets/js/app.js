@@ -21,6 +21,7 @@ import {
   belongs,
   metaTopic,
 } from '../../data/topics.js';
+import { germanyDates, europeanUnionDates } from '../../data/history-dates.js';
 import { registerServiceWorker } from './pwa.js';
 
 let S = loadProgress();
@@ -92,11 +93,12 @@ function studyLanguagePicker() {
   </label>`;
 }
 
-function bindStudyLanguage(section) {
+function bindStudyLanguage(section, onChange) {
   section.querySelector('[data-study-language]').onchange = (event) => {
     S.studyLanguage = event.target.value;
     S.translation = S.studyLanguage === 'both';
     save();
+    onChange?.();
   };
 }
 const questionNumber = (q) => Number(id(q).split('-').pop());
@@ -180,6 +182,21 @@ function home() {
     `<div class="hero"><div class="eyebrow">Твоя підготовка до іспиту 🇩🇪</div><h1>20 питань на день.<br>Впевненість на іспиті.</h1><p class="sub">310 питань для ${esc(stateNames[S.state])}. Вчи німецьку, отримуй переклад українською та закріплюй знання щодня.</p>${btn('Продовжити сьогодні →', 'daily')}${!DB ? '<p class="tiny">Завантаження каталогу питань…</p>' : ''}</div><div class="grid"><div class="stat"><strong>${done}<small class="tiny"> / ${items.length || 310}</small></strong><span>Засвоєно</span></div><div class="stat"><strong>${pct(correct, total)}%</strong><span>Точність</span></div><div class="stat"><strong>${today}<small class="tiny"> / 20</small></strong><span>Сьогодні</span></div></div><div class="card"><div class="row"><div><h3>Щоденна ціль</h3><div class="muted">${today === 20 ? 'Мету на сьогодні виконано 🎉' : 'Ще ' + (20 - today) + ' питань до цілі'}</div></div><b>${today}/20</b></div><div class="bar"><div class="fill" style="width:${today * 5}%"></div></div></div><h2>Режими навчання</h2><div class="actions">${btn('📅 20 на день', 'daily')}${btn('🧠 Нові питання', 'new', 'secondary')}${btn('↻ Мої помилки', 'mistakes', 'secondary')}${btn('📝 Іспит · 33', 'exam', 'secondary')}${btn('📚 Усі 310 по порядку', 'all', 'secondary')}${btn('◫ Модулі та план', 'modules', 'secondary')}</div><div class="card"><div class="row"><div><h3>🗓️ Навчання за планом</h3><p class="muted">${planDates().per} питань на день · ${planDates().n} днів · завершення ≈ ${planDates().finish}</p></div>${btn('Відкрити →', 'modules', 'secondary')}</div></div><div class="card"><h3>Як працює додаток</h3><p class="muted">Питання та переклади беруться з відкритої навчальної бази. Відповіді, серії занять, історія та каталог кешуються у сховищі браузера (localStorage). Реєстрація не потрібна.</p><div class="tiny">Джерело каталогу: BAMF (07.05.2025). Навчальні переклади й відповіді: відкритий проєкт GitHub; перевіряй актуальні питання перед іспитом.</div></div>`;
 }
 
+function renderHistoryDates(section) {
+  const timelines = [
+    ['germany-dates', germanyDates],
+    ['eu-dates', europeanUnionDates],
+  ];
+  for (const [listId, entries] of timelines) {
+    section.querySelector('#' + listId).innerHTML = entries
+      .map(
+        ([date, de, uk]) =>
+          `<li><strong>${esc(date)}</strong><div>${studyText({ de, uk })}</div></li>`,
+      )
+      .join('');
+  }
+}
+
 function modulesPage() {
   let p = planDates(),
     i = all(),
@@ -191,6 +208,17 @@ function modulesPage() {
   <p class="muted">Пройди весь каталог по порядку або вибери тему нижче.</p>
   ${studyLanguagePicker()}
   ${btn('Усі 310 по порядку', 'all', 'secondary full')}
+</div>
+<div class="card history-dates" role="region" aria-labelledby="history-dates-title">
+  <h2 id="history-dates-title">Історичні дати</h2>
+  <details>
+    <summary>Історія Німеччини</summary>
+    <ol id="germany-dates" class="timeline"></ol>
+  </details>
+  <details>
+    <summary>Історія Європейського Союзу</summary>
+    <ol id="eu-dates" class="timeline"></ol>
+  </details>
 </div>
 <p class="sub">Три модулі за змістом твоєї книжки. Тематичний розподіл питань — навчальний, орієнтовний, не офіційні підрозділи BAMF.</p>
 <div class="card"><div class="row"><h3>📆 Твій темп</h3><b>${S.studyMinutes || 30} хв/день</b></div><input type="range" id="study-minutes" min="10" max="90" step="10" value="${S.studyMinutes || 30}" style="width:100%;accent-color:var(--accent)"><p class="muted">≈ ${p.per} питань на день · ${p.n} днів для 310 питань · орієнтовно до <b>${p.finish}</b></p><p class="tiny">Розрахунок за 2 хв/питання, старт ${esc(S.studyStart || date())}; це оцінка, а не таймер іспиту. Прогрес: ${completed}/310 засвоєно.</p><button class="filter" data-act="resetplan">Почати відлік від сьогодні</button></div>
@@ -205,15 +233,15 @@ function modulesPage() {
       })
       .join('')}</div></div>`;
   }).join('')}</div>
-<div class="card"><h3>✡️ Окрема тема: єврейське життя та Ізраїль</h3><p class="muted">Питання, пов’язані з єврейським життям, антисемітизмом та Ізраїлем. Фільтр за ключовими словами, не гарантовано рівно 10 питань.</p><div class="row"><span class="tag">${subset('jewish').length} знайдено</span><button class="btn secondary" data-scope="jewish">▶ Вивчити</button></div></div>
-<div class="card"><h3>⏳ Історія за періодами</h3><p class="muted">Часова шкала з тем підручника. Періоди можуть перетинатися.</p><div class="timeline"><div><b>1933–1945</b><span>Націонал-соціалізм, Друга світова війна, Голокост</span></div><div><b>1945–1949</b><span>Післявоєнна Німеччина</span></div><div><b>1949–1989</b><span>ФРН, НДР, Берлінський мур, Штазі</span></div><div><b>1989–1990</b><span>Падіння муру та об’єднання Німеччини</span></div><div><b>1950-ті → сьогодні</b><span>Європейська інтеграція та ЄС</span></div></div><p class="tiny">Це навчальна хронологія, а не окремий офіційний розподіл запитань.</p></div>`;
+<div class="card"><h3>✡️ Окрема тема: єврейське життя та Ізраїль</h3><p class="muted">Питання, пов’язані з єврейським життям, антисемітизмом та Ізраїлем. Фільтр за ключовими словами, не гарантовано рівно 10 питань.</p><div class="row"><span class="tag">${subset('jewish').length} знайдено</span><button class="btn secondary" data-scope="jewish">▶ Вивчити</button></div></div>`;
   el.querySelector('#study-minutes').oninput = (e) => {
     S.studyMinutes = +e.target.value;
     S.studyStart ??= date();
     save();
     render();
   };
-  bindStudyLanguage(el);
+  renderHistoryDates(el);
+  bindStudyLanguage(el, () => renderHistoryDates(el));
   el.querySelectorAll('[data-scope]').forEach(
     (b) => (b.onclick = () => start('topic', b.dataset.scope)),
   );

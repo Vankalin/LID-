@@ -651,19 +651,31 @@ td:nth-child(3) {
   color: var(--muted);
   margin-top: 3px;
 }
+.history-dates h2 {
+  margin-top: 0;
+}
+.history-dates summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 0;
+}
+.history-dates details + details {
+  border-top: 1px solid var(--line);
+}
 .timeline {
+  list-style: none;
   border-left: 2px solid #5675b7;
   margin: 18px 8px;
   padding-left: 16px;
 }
-.timeline > div {
+.timeline > li {
   display: flex;
   flex-direction: column;
   gap: 3px;
   margin: 0 0 18px;
   position: relative;
 }
-.timeline > div:before {
+.timeline > li:before {
   content: '';
   position: absolute;
   left: -23px;
@@ -673,8 +685,9 @@ td:nth-child(3) {
   border-radius: 50%;
   background: #79a3ff;
 }
-.timeline span {
+.timeline .translation {
   color: var(--muted);
+  margin-top: 4px;
 }
 .nav button {
   font-size: 10px;
