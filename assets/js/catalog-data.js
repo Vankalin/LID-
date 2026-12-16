@@ -1,7 +1,13 @@
-export function questionImage(q, esc) {
+export function questionImage(q, esc, language = 'uk') {
   if (!q.image) return '';
   const imagePath = String(q.image).replace(/^\//, '');
-  return `<div style="margin:14px 0"><img src="https://abdullahbutt.github.io/leben-in-deutschland-test/${esc(imagePath)}" data-image-fallback="https://leben.wordfeather.com/${esc(imagePath)}" alt="Ілюстрація до питання" style="display:block;max-width:100%;max-height:260px;background:white;object-fit:contain;border-radius:12px;padding:8px" loading="lazy"><div class="tiny">Ілюстрація до питання. Потрібен інтернет для зображень.</div></div>`;
+  const alt =
+    language === 'de' ? 'Abbildung zur Frage' : 'Ілюстрація до питання';
+  const notice =
+    language === 'de'
+      ? 'Für Abbildungen ist eine Internetverbindung erforderlich.'
+      : 'Ілюстрація до питання. Потрібен інтернет для зображень.';
+  return `<div style="margin:14px 0"><img src="https://abdullahbutt.github.io/leben-in-deutschland-test/${esc(imagePath)}" data-image-fallback="https://leben.wordfeather.com/${esc(imagePath)}" alt="${alt}" style="display:block;max-width:100%;max-height:260px;background:white;object-fit:contain;border-radius:12px;padding:8px" loading="lazy"><div class="tiny">${notice}</div></div>`;
 }
 
 const localCatalog = new URL('../../data/quiz-data.json', import.meta.url);

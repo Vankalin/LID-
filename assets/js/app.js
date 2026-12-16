@@ -22,6 +22,7 @@ import {
   metaTopic,
 } from '../../data/topics.js';
 import { germanyDates, europeanUnionDates } from '../../data/history-dates.js';
+import { createRapidQuiz } from './rapid-quiz.js';
 import { registerServiceWorker } from './pwa.js';
 
 let S = loadProgress();
@@ -42,6 +43,10 @@ const esc = (v) =>
         c
       ],
   );
+const openRapidQuiz = createRapidQuiz(
+  document.getElementById('rapid-quiz'),
+  esc,
+);
 const date = () => new Date().toLocaleDateString('sv-SE');
 const dayKey = () => date() + '_' + S.state;
 const all = () =>
@@ -179,7 +184,7 @@ function home() {
     total = S.history.length,
     today = Math.min(20, answersToday());
   document.getElementById('home').innerHTML =
-    `<div class="hero"><div class="eyebrow">Твоя підготовка до іспиту 🇩🇪</div><h1>20 питань на день.<br>Впевненість на іспиті.</h1><p class="sub">310 питань для ${esc(stateNames[S.state])}. Вчи німецьку, отримуй переклад українською та закріплюй знання щодня.</p>${btn('Продовжити сьогодні →', 'daily')}${!DB ? '<p class="tiny">Завантаження каталогу питань…</p>' : ''}</div><div class="grid"><div class="stat"><strong>${done}<small class="tiny"> / ${items.length || 310}</small></strong><span>Засвоєно</span></div><div class="stat"><strong>${pct(correct, total)}%</strong><span>Точність</span></div><div class="stat"><strong>${today}<small class="tiny"> / 20</small></strong><span>Сьогодні</span></div></div><div class="card"><div class="row"><div><h3>Щоденна ціль</h3><div class="muted">${today === 20 ? 'Мету на сьогодні виконано 🎉' : 'Ще ' + (20 - today) + ' питань до цілі'}</div></div><b>${today}/20</b></div><div class="bar"><div class="fill" style="width:${today * 5}%"></div></div></div><h2>Режими навчання</h2><div class="actions">${btn('📅 20 на день', 'daily')}${btn('🧠 Нові питання', 'new', 'secondary')}${btn('↻ Мої помилки', 'mistakes', 'secondary')}${btn('📝 Іспит · 33', 'exam', 'secondary')}${btn('📚 Усі 310 по порядку', 'all', 'secondary')}${btn('◫ Модулі та план', 'modules', 'secondary')}</div><div class="card"><div class="row"><div><h3>🗓️ Навчання за планом</h3><p class="muted">${planDates().per} питань на день · ${planDates().n} днів · завершення ≈ ${planDates().finish}</p></div>${btn('Відкрити →', 'modules', 'secondary')}</div></div><div class="card"><h3>Як працює додаток</h3><p class="muted">Питання та переклади беруться з відкритої навчальної бази. Відповіді, серії занять, історія та каталог кешуються у сховищі браузера (localStorage). Реєстрація не потрібна.</p><div class="tiny">Джерело каталогу: BAMF (07.05.2025). Навчальні переклади й відповіді: відкритий проєкт GitHub; перевіряй актуальні питання перед іспитом.</div></div>`;
+    `<div class="hero"><div class="eyebrow">Твоя підготовка до іспиту 🇩🇪</div><h1>20 питань на день.<br>Впевненість на іспиті.</h1><p class="sub">310 питань для ${esc(stateNames[S.state])}. Вчи німецьку, отримуй переклад українською та закріплюй знання щодня.</p>${btn('Продовжити сьогодні →', 'daily')}${!DB ? '<p class="tiny">Завантаження каталогу питань…</p>' : ''}</div><div class="grid"><div class="stat"><strong>${done}<small class="tiny"> / ${items.length || 310}</small></strong><span>Засвоєно</span></div><div class="stat"><strong>${pct(correct, total)}%</strong><span>Точність</span></div><div class="stat"><strong>${today}<small class="tiny"> / 20</small></strong><span>Сьогодні</span></div></div><div class="card"><div class="row"><div><h3>Щоденна ціль</h3><div class="muted">${today === 20 ? 'Мету на сьогодні виконано 🎉' : 'Ще ' + (20 - today) + ' питань до цілі'}</div></div><b>${today}/20</b></div><div class="bar"><div class="fill" style="width:${today * 5}%"></div></div></div><h2>Режими навчання</h2><div class="actions">${btn('📅 20 на день', 'daily')}${btn('🧠 Нові питання', 'new', 'secondary')}${btn('↻ Мої помилки', 'mistakes', 'secondary')}${btn('📝 Іспит · 33', 'exam', 'secondary')}${btn('📚 Усі 310 по порядку', 'all', 'secondary')}${btn('◫ Модулі та план', 'modules', 'secondary')}</div>${btn('Швидке повторення німецькою · 1–4', 'rapid', 'full')}<div class="card"><div class="row"><div><h3>🗓️ Навчання за планом</h3><p class="muted">${planDates().per} питань на день · ${planDates().n} днів · завершення ≈ ${planDates().finish}</p></div>${btn('Відкрити →', 'modules', 'secondary')}</div></div><div class="card"><h3>Як працює додаток</h3><p class="muted">Питання та переклади беруться з відкритої навчальної бази. Відповіді, серії занять, історія та каталог кешуються у сховищі браузера (localStorage). Реєстрація не потрібна.</p><div class="tiny">Джерело каталогу: BAMF (07.05.2025). Навчальні переклади й відповіді: відкритий проєкт GitHub; перевіряй актуальні питання перед іспитом.</div></div>`;
 }
 
 function renderHistoryDates(section) {
@@ -750,7 +755,10 @@ function settings() {
   };
 }
 function actions(a) {
-  if (['daily', 'new', 'mistakes', 'exam', 'all', 'custom'].includes(a))
+  if (a === 'rapid') {
+    if (DB) openRapidQuiz(DB);
+    else alert('Питання ще завантажуються. Спробуй ще раз за мить.');
+  } else if (['daily', 'new', 'mistakes', 'exam', 'all', 'custom'].includes(a))
     start(a);
   else if (a === 'continuecustom') {
     let cp = S.customCheckpoint?.[S.state];

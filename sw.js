@@ -12,6 +12,7 @@ const appFiles = new Set([
     'assets/js/storage.js',
     'assets/js/catalog-data.js',
     'assets/js/pwa.js',
+    'assets/js/rapid-quiz.js',
     'data/topics.js',
     'data/history-dates.js',
     'data/quiz-data.json',

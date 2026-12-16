@@ -80,6 +80,26 @@
         </button>
       </div>
     </div>
+    <dialog
+      id="rapid-quiz"
+      class="rapid-dialog"
+      lang="de"
+      aria-labelledby="rapid-title"
+    >
+      <div class="rapid-panel">
+        <header class="rapid-header">
+          <div>
+            <h1 id="rapid-title">Schnelltraining</h1>
+            <p class="muted">Antwort wählen mit <kbd>1</kbd>–<kbd>4</kbd></p>
+          </div>
+          <button type="button" class="btn secondary" data-rapid-close>
+            Schließen
+          </button>
+        </header>
+        <div class="rapid-content"></div>
+        <p class="rapid-feedback" role="status"></p>
+      </div>
+    </dialog>
     <script type="module" src="./assets/js/app.js"></script>
   </body>
 </html>

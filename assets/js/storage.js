@@ -1,6 +1,7 @@
 const KEY = 'lid-trainer-v1',
   DBKEY = 'lid-trainer-questions-v1',
-  RUNKEY = 'lid-trainer-active-run-v1';
+  RUNKEY = 'lid-trainer-active-run-v1',
+  RAPIDKEY = 'lid-trainer-rapid-v1';
 const read = (k, f) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? f;
@@ -70,5 +71,15 @@ export function writeCatalog(catalog) {
     localStorage.setItem(DBKEY, JSON.stringify(catalog));
   } catch (error) {
     console.warn('Бракує місця для кешу', error);
+  }
+}
+
+export const loadRapidRun = () => read(RAPIDKEY, null);
+
+export function writeRapidRun(round) {
+  try {
+    localStorage.setItem(RAPIDKEY, JSON.stringify(round));
+  } catch (error) {
+    console.warn('Не вдалося зберегти швидке повторення', error);
   }
 }
