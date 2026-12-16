@@ -8,6 +8,8 @@ In **Модулі**, choose a topic or **Усі 310 по порядку** to rev
 
 The **Історичні дати** reference in **Модулі** includes timelines for Germany and European integration, based on the supplied textbook pages 50–52. It follows the same language preference and is available offline.
 
+Use **Швидке повторення німецькою · 1–4** on the home screen for a full-screen review of all 460 questions, including the 160 questions for the federal states. Choose with keys **1–4** or click an answer. Each round advances automatically after showing the result, then offers a round made from the missed questions. The mode saves its place on the device.
+
 ## Project layout
 
 | Path | Purpose |
@@ -15,6 +17,7 @@ The **Історичні дати** reference in **Модулі** includes timel
 | `index.html` | Static shell, navigation, manifest, and app entry point |
 | `assets/css/app.css` | Dark, mobile-first styles |
 | `assets/js/app.js` | Screen rendering, study modes, quiz flow, and settings |
+| `assets/js/rapid-quiz.js` | Full-screen keyboard review and rounds of missed questions |
 | `assets/js/storage.js` | LocalStorage keys, defaults, and progress and active-quiz persistence |
 | `assets/js/catalog-data.js` | Catalog sources, validation, and illustration URLs |
 | `assets/js/pwa.js` | Service worker registration |
@@ -36,6 +39,7 @@ Existing installations read the same saved values at the same site address.
 | `lid-trainer-v1` | Settings, answer history, mastered questions, mistakes, daily sessions, and study checkpoints |
 | `lid-trainer-questions-v1` | Last successfully loaded catalog |
 | `lid-trainer-active-run-v1` | Active quiz IDs, position, selected answer, and results |
+| `lid-trainer-rapid-v1` | Full-screen review round, position, and missed answers |
 
 On Android, open the site in Chrome and choose **Install app** or **Add to Home screen** from the browser menu. Open the app online once so the service worker can download the offline files. The catalog and study modes then work offline. Question illustrations are still hosted by the upstream sites and require a connection.
 
